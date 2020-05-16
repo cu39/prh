@@ -2,7 +2,7 @@ import { Rule } from "../rule";
 
 export interface DiffParams {
     pattern: RegExp;
-    expected?: string; // replaceが必要ないパターンの時渡されない場合がある
+    expected?: string | string[]; // replaceが必要ないパターンの時渡されない場合がある
     index: number;
     matches: string[];
     rule?: Rule;
@@ -10,7 +10,7 @@ export interface DiffParams {
 
 export class Diff {
     pattern: RegExp;
-    expected?: string;
+    expected?: string | string[];
     index: number;
     matches: string[];
     /** @internal */
@@ -29,7 +29,7 @@ export class Diff {
         return this.index + this.matches[0].length;
     }
 
-    get newText(): string | null {
+    get newText(): string | string[] | null {
         if (this._newText != null) {
             return this._newText;
         }
@@ -38,7 +38,8 @@ export class Diff {
             return null;
         }
 
-        const result = this.expected.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
+        const target = this.expected instanceof Array ? this.expected[0] : this.expected;
+        const result = target.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
             const index = parseInt(g1, 10);
             if (index === 0 || (this.matches.length - 1) < index) {
                 return match;

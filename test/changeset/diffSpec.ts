@@ -13,5 +13,14 @@ describe("Diff", () => {
             const diff = new Diff({ pattern, expected, index: matches.index, matches });
             assert(diff.newText === "次の");
         });
+        it("", () => {
+            const pattern = /(?:つく)([らりっるれろ])/;
+            const expected = ["作$1", "創$1", "造$1"];
+            const base = "こうしたシステムをつくり出すためには";
+
+            const matches = pattern.exec(base)!;
+            const diff = new Diff({ pattern, expected, index: matches.index, matches });
+            assert(diff.newText === ["作り", "創り", "造り"]);
+        });
     });
 });
