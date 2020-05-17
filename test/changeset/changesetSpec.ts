@@ -161,4 +161,23 @@ describe("ChangeSet", () => {
             assert(result === "let foo = 'js';\n// これがJSだ！\n let bar = 'altjs'; /* これもJSだ */\n let buzz = 'jsx';");
         });
     });
+    describe(".diffs", () => {
+        it("", () => {
+            let diffs: Diff[] = [];
+            const base = "つくらないつくりますつくるつくるときつくればつくれ";
+            const pattern = /つく([らりっるれろ])/g;
+            const expected = ["作$1", "創$1", "造$1"];
+            const extraDiffs = collectAll(pattern, base)
+                .map(matches => {
+                    return new Diff({ pattern, expected, index: matches.index, matches });
+                });
+            diffs = [...diffs, ...extraDiffs];
+            assert(diffs.length === 6);
+            assert.deepStrictEqual(diffs[0].newText, [
+                "作ら",
+                "創ら",
+                "造ら",
+            ]);
+        });
+    });
 });

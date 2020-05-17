@@ -6,3 +6,8 @@ rules:
   - expected: jQuery
   - expected: ライブラリ
     pattern:  ラブライブ
+  - expected:
+      - 作$1
+      - 創$1
+      - 造$1
+    pattern: /つく([らりっるれろ])/

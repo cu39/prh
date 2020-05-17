@@ -38,16 +38,30 @@ export class Diff {
             return null;
         }
 
-        const target = this.expected instanceof Array ? this.expected[0] : this.expected;
-        const result = target.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
-            const index = parseInt(g1, 10);
-            if (index === 0 || (this.matches.length - 1) < index) {
-                return match;
-            }
-            return this.matches[index] || "";
-        });
-        this._newText = result;
+        const replacer = (expected: string): string => {
+            return expected.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
+                const index = parseInt(g1, 10);
+                if (index === 0 || (this.matches.length - 1) < index) {
+                    return match;
+                }
+                return this.matches[index] || "";
+            });
+        };
+
+        if (this.expected instanceof Array) {
+            const result: string[] = this.expected.map((exp: string) => {
+                return replacer(exp);
+            });
+            this._newText = result;
+        } else {
+            const result = replacer(this.expected);
+            this._newText = result;
+        }
         return this._newText;
+    }
+
+    get options(): string[] {
+        return [];
     }
 
     /**
@@ -56,7 +70,7 @@ export class Diff {
      * @param delta diffの処理対象の地点がいくつズレているか 複数diffを順次適用する場合に必要
      */
     apply(content: string, delta = 0): { replaced: string; newDelta: number; } | null {
-        if (this.newText == null) {
+        if (this.newText == null || Array.isArray(this.newText)) {
             return null;
         }
         content = content.slice(0, this.index + delta) + this.newText + content.slice(this.index + delta + this.matches[0].length);
