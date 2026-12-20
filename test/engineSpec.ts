@@ -65,6 +65,37 @@ describe("Engine", () => {
         expect(main.rules[2].pattern.source).toBe("ウェッブ");
     });
 
+    it("merge rules without expected by pattern", () => {
+        const main = new Engine({
+            version: 1,
+            rules: [
+                { candidates: ["作る", "創る"], pattern: "つくる" },
+                { expected: "Test", pattern: "てすと" },
+            ],
+        });
+        const sub = new Engine({
+            version: 1,
+            rules: [
+                // ignored: 同じ pattern の expected なしルールがある
+                { candidates: ["作る", "造る"], pattern: "つくる" },
+                // kept: pattern が違う
+                { candidates: ["見る", "観る"], pattern: "みる" },
+                // ignored: 同じ expected のルールがある（従来どおり）
+                { expected: "Test", pattern: "テスト" },
+                // kept: expected ありのルールとは pattern が同じでも重複扱いしない
+                { candidates: ["テスト"], pattern: "てすと" },
+            ],
+        });
+        main.merge(sub);
+
+        expect(main.rules.map((rule) => [rule.expected, rule.pattern.source])).toEqual([
+            [null, "つくる"],
+            ["Test", "てすと"],
+            [null, "みる"],
+            [null, "てすと"],
+        ]);
+        expect(main.rules[0].candidates).toEqual(["作る", "創る"]);
+    });
     it("makeChangeSet", () => {
         {
             const engine = new Engine({

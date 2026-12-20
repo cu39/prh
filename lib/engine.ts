@@ -44,8 +44,15 @@ export class Engine {
             }
         });
         // NOTE https://github.com/vvakame/prh/issues/18#issuecomment-222524140
+        // expected を省略したルール同士は expected（null）ではなく pattern で比較する
+        const isSameRule = (a: Rule, b: Rule) => {
+            if (a.expected == null && b.expected == null) {
+                return equals(a.pattern, b.pattern);
+            }
+            return a.expected === b.expected;
+        };
         const reqRules = other.rules.filter((otherRule) => {
-            return this.rules.filter((rule) => rule.expected === otherRule.expected).length === 0;
+            return this.rules.filter((rule) => isSameRule(rule, otherRule)).length === 0;
         });
         this.rules = this.rules.concat(reqRules);
     }
