@@ -169,6 +169,7 @@ export class Rule {
                 return new Diff({
                     pattern: this.pattern,
                     expected: this.expected ?? undefined,
+                    candidates: this.candidates,
                     index: matches.index,
                     matches: matches,
                     rule: this,

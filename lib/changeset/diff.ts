@@ -17,6 +17,7 @@ function expandCaptureReferences(template: string, matches: string[]): string {
 export interface DiffParams {
     pattern: RegExp;
     expected?: string; // replaceが必要ないパターンの時渡されない場合がある
+    candidates?: string[]; // expected 以外の候補。$n を展開する前の形
     index: number;
     matches: string[];
     rule?: Rule;
@@ -29,11 +30,14 @@ export class Diff {
     matches: string[];
     /** @internal */
     _newText?: string;
+    /** @internal */
+    _candidateTemplates: string[];
     rule?: Rule;
 
     constructor(params: DiffParams) {
         this.pattern = params.pattern;
         this.expected = params.expected;
+        this._candidateTemplates = params.candidates ?? [];
         this.index = params.index;
         this.matches = params.matches;
         this.rule = params.rule;
@@ -54,6 +58,16 @@ export class Diff {
 
         this._newText = expandCaptureReferences(this.expected, this.matches);
         return this._newText;
+    }
+
+    /**
+     * 置換候補の一覧。`expected`（既定候補）を先頭に置き、`candidates`を続けて、`$n`を展開したうえで重複を除く。
+     * `expected`のみのルールでは`[newText]`、どちらも無ければ空配列。
+     */
+    get candidates(): string[] {
+        const templates = this.expected != null ? [this.expected, ...this._candidateTemplates] : this._candidateTemplates;
+        const expanded = templates.map((template) => expandCaptureReferences(template, this.matches));
+        return [...new Set(expanded)];
     }
 
     /**

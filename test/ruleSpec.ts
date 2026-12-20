@@ -402,6 +402,16 @@ describe("Rule", () => {
             expect(diffs.length).toBe(1);
             expect(diffs[0].newText).toBe(null);
         });
+        it("passes candidates to diffs", () => {
+            const rule = new Rule({
+                expected: "作$1",
+                candidates: ["創$1", "造$1"],
+                pattern: "/つく([らりるれろ])/",
+            });
+            const diffs = rule.applyRule("つくります");
+
+            expect(diffs[0].candidates).toEqual(["作り", "創り", "造り"]);
+        });
         it("requires expected or candidates", () => {
             expect(() => new Rule({ pattern: "vv" })).toThrow("expected or candidates is required");
             expect(() => new Rule({ candidates: [], pattern: "vv" })).toThrow("expected or candidates is required");
