@@ -5,6 +5,7 @@ import * as diff from "diff";
 
 import { fromYAMLFilePaths, getRuleFilePath } from "./index.js";
 import { indexToLineColumn } from "./utils/content.js";
+import { formatReplacement } from "./utils/format.js";
 
 import { Command } from "commander";
 const pkg = JSON.parse(fs.readFileSync(new URL("../package.json", import.meta.url), "utf8"));
@@ -81,12 +82,12 @@ program
             } else {
                 changeSet.diffs.forEach((d) => {
                     const before = changeSet.content.substr(d.index, d.tailIndex - d.index);
-                    const after = d.newText;
-                    if (after == null) {
+                    const replacement = formatReplacement(before, d.candidates);
+                    if (replacement == null) {
                         return;
                     }
                     const lineColumn = indexToLineColumn(d.index, changeSet.content);
-                    console.log(`${changeSet.filePath}(${lineColumn.line + 1},${lineColumn.column + 1}): ${before} → ${after}`);
+                    console.log(`${changeSet.filePath}(${lineColumn.line + 1},${lineColumn.column + 1}): ${replacement}`);
                 });
             }
         });
