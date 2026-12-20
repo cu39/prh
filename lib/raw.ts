@@ -89,10 +89,18 @@ export interface TargetPattern {
 export interface Rule {
     /**
      * 校正後に期待する文字列を指定します。`pattern`のキャプチャグループを`$1`の形式で参照できます。
+     * `candidates`を指定した場合は省略できます。
      * @example "ソフトウェア"
      * @example "（$1）"
      */
-    expected: string;
+    expected?: string;
+    /**
+     * 校正後の候補となる文字列を複数指定します。`expected`と同様に`pattern`のキャプチャグループを`$1`の形式で参照できます。
+     * `expected`を指定した場合は既定の候補として扱い、一括置換（`--replace`など）では`expected`で置換します。`expected`を省略した場合は一括置換の対象外です。
+     * `expected`と`candidates`の少なくとも一方が必要です。`expected`を省略する場合は`pattern`または`patterns`も必要です。
+     * @example ["作$1", "創$1", "造$1"]
+     */
+    candidates?: string[];
     /**
      * 修正対象に一致する文字列、正規表現形式の文字列、またはそれらの配列を指定します。
      * `pattern`と`patterns`のどちらも省略した場合は`expected`からパターンを生成します。

@@ -362,4 +362,72 @@ describe("Rule", () => {
             }).toThrow();
         });
     });
+    describe("candidates", () => {
+        it("keeps expected and candidates of a plain string rule as before", () => {
+            const rule = new Rule({
+                expected: "vvakame",
+            });
+
+            expect(rule.expected).toBe("vvakame");
+            expect(rule.candidates).toEqual([]);
+            expect(JSON.parse(JSON.stringify(rule))).not.toHaveProperty("candidates");
+        });
+        it("accepts candidates with expected as the default candidate", () => {
+            const rule = new Rule({
+                expected: "作$1",
+                candidates: ["作$1", "創$1", "造$1"],
+                pattern: "/つく([らりるれろ])/",
+            });
+
+            expect(rule.expected).toBe("作$1");
+            expect(rule.candidates).toEqual(["作$1", "創$1", "造$1"]);
+            expect(JSON.parse(JSON.stringify(rule)).candidates).toEqual(["作$1", "創$1", "造$1"]);
+        });
+        it("accepts candidates without expected", () => {
+            const rule = new Rule({
+                candidates: ["作$1", "創$1", "造$1"],
+                pattern: "/つく([らりるれろ])/",
+            });
+
+            expect(rule.expected).toBe(null);
+            expect(rule.candidates).toEqual(["作$1", "創$1", "造$1"]);
+        });
+        it("produces diffs without newText when expected is omitted", () => {
+            const rule = new Rule({
+                candidates: ["作$1", "創$1"],
+                pattern: "/つく([らりるれろ])/",
+            });
+            const diffs = rule.applyRule("つくります");
+
+            expect(diffs.length).toBe(1);
+            expect(diffs[0].newText).toBe(null);
+        });
+        it("requires expected or candidates", () => {
+            expect(() => new Rule({ pattern: "vv" })).toThrow("expected or candidates is required");
+            expect(() => new Rule({ candidates: [], pattern: "vv" })).toThrow("expected or candidates is required");
+        });
+        it("requires expected when pattern is omitted", () => {
+            expect(() => new Rule({ candidates: ["vv", "VV"] })).toThrow("expected is required when pattern is omitted");
+        });
+        it("rejects candidates that is not an array of strings", () => {
+            expect(() => new Rule({ expected: "vv", candidates: "vv" as any })).toThrow("candidates must be an array of strings");
+            expect(() => new Rule({ expected: "vv", candidates: ["vv", 1] as any })).toThrow("candidates must be an array of strings");
+        });
+        it("does not replace on spec when expected is omitted", () => {
+            new Rule({
+                candidates: ["作$1", "創$1"],
+                pattern: "/つく([らりるれろ])/",
+                specs: [{ from: "つくります", to: "つくります" }],
+            });
+        });
+        it("reports pattern in spec failure when expected is omitted", () => {
+            expect(() => {
+                new Rule({
+                    candidates: ["作$1", "創$1"],
+                    pattern: "/つく([らりるれろ])/",
+                    specs: [{ from: "つくります", to: "作ります" }],
+                });
+            }).toThrow(/^\/つく\(\[らりるれろ\]\)\/gmu spec failed\./);
+        });
+    });
 });

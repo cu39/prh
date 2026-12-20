@@ -9,7 +9,8 @@ import * as raw from "./raw.js";
 import { ChangeSet } from "./changeset/index.js";
 
 export class Rule {
-    expected: string;
+    expected: string | null;
+    candidates: string[];
     pattern: RegExp;
     regexpMustEmpty: string | undefined;
     options: Options;
@@ -45,9 +46,14 @@ export class Rule {
 
         this.options = new Options(this, rawRule.options);
 
-        this.expected = rawRule.expected;
-        if (this.expected == null) {
-            throw new Error("expected is required");
+        this.expected = rawRule.expected ?? null;
+        const candidates: unknown = rawRule.candidates ?? [];
+        if (!Array.isArray(candidates) || candidates.some((candidate) => typeof candidate !== "string")) {
+            throw new Error("candidates must be an array of strings");
+        }
+        this.candidates = [...candidates];
+        if (this.expected == null && this.candidates.length === 0) {
+            throw new Error("expected or candidates is required");
         }
 
         this.pattern = this._patternToRegExp(rawRule.pattern || rawRule.patterns);
@@ -74,6 +80,9 @@ export class Rule {
         if (pattern === "") {
             throw new Error("pattern can't be empty");
         } else if (pattern == null) {
+            if (this.expected == null) {
+                throw new Error("expected is required when pattern is omitted");
+            }
             let result = spreadAlphaNum(this.expected);
             if (this.options.wordBoundary) {
                 result = addBoundary(result);
@@ -112,6 +121,11 @@ export class Rule {
         return false;
     }
 
+    /* @internal */
+    _label(): string {
+        return this.expected ?? this.pattern.toString();
+    }
+
     reset() {
         this.pattern.lastIndex = 0;
     }
@@ -123,7 +137,7 @@ export class Rule {
             const result = changeSet.applyChangeSets(spec.from);
             if (spec.to !== result) {
                 throw new Error(
-                    `${this.expected} spec failed. "${spec.from}", expected "${spec.to}", but got "${result}", ${this.pattern}`,
+                    `${this._label()} spec failed. "${spec.from}", expected "${spec.to}", but got "${result}", ${this.pattern}`,
                 );
             }
         });
@@ -141,7 +155,7 @@ export class Rule {
                 if (this.regexpMustEmpty) {
                     const match = /^\$([0-9]+)$/.exec(this.regexpMustEmpty);
                     if (match == null) {
-                        throw new Error(`${this.expected} target failed. please use $1 format.`);
+                        throw new Error(`${this._label()} target failed. please use $1 format.`);
                     }
                     const index = parseInt(match[1], 10);
                     if (matches[index]) {
@@ -154,7 +168,7 @@ export class Rule {
                 }
                 return new Diff({
                     pattern: this.pattern,
-                    expected: this.expected,
+                    expected: this.expected ?? undefined,
                     index: matches.index,
                     matches: matches,
                     rule: this,
@@ -170,6 +184,10 @@ export class Rule {
                 continue;
             }
             const value = (<any>this)[key];
+            if (key === "candidates" && Array.isArray(value) && value.length === 0) {
+                // candidates を使わないルールは従来と同じ出力にする
+                continue;
+            }
             if (value instanceof RegExp) {
                 alt[key] = value.toString();
                 continue;
