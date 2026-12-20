@@ -50,7 +50,7 @@ YAML設定 → Engine → テキストをParagraphに分割 → Ruleを適用 �
 
 ### 設計上の重要ポイント
 
-- `Engine.merge()`はルールを`expected`値で重複排除する — 同じ`expected`を持つ後からのimportは無視される
+- `Engine.merge()`はルールを`expected`値で重複排除する — 同じ`expected`を持つ後からのimportは無視される（`expected`のないルールの扱いは末尾の「fork（prh-optionable）での変更」）
 - ルールは構築時に`specs`（from/toのテストケース）を検証し、不正なルールは即座にエラーを投げる
 - コンパイル済みの`.js`、`.js.map`、`.d.ts`ファイルは`.ts`ソースと同じディレクトリに出力される（別ディレクトリへの出力なし）
 - パッケージはESMのみ（`"type": "module"`）。CommonJSの利用者はNode.jsのrequire(esm)で読み込む。`package.json`の`exports`は、内部ファイルの直接import（`prh/lib/rule`や`prh/lib/raw.js`）を拡張子の有無にかかわらず解決できるようにしている。既存の利用者が使っているため、外さないこと
@@ -68,3 +68,25 @@ YAML設定 → Engine → テキストをParagraphに分割 → Ruleを適用 �
 - lint: eslint + typescript-eslint（`eslint.config.mjs`）— prefer-const、prefer-template、eqeqeq、no-var等
 - フォーマット: prettier（`.prettierrc.json`）— eslint-config-prettierでlintとの競合を回避
 - `npm run lint`でlintチェック、`npm run format`でフォーマット適用
+
+## fork（prh-optionable）での変更
+
+このブランチは本家 prh に、置換候補を複数持てるルール（`candidates`）を追加している。仕様の背景と決定事項はワークスペースの`docs/ROADMAP.md`（D11、C1）を参照。
+
+### 追加・変更した仕様
+
+- **`Rule`**（`lib/raw.ts`、`lib/rule.ts`）: `candidates: string[]`を追加。`expected`は省略可（`null`も省略と同じ）で、型は`string | null`。`expected`と`candidates`（1要素以上）の少なくとも一方が必須、`pattern`を省略するなら`expected`が必須。`toJSON`は`candidates`が空なら出力しない（既存ルールの`--rules-yaml`出力を変えないため）
+- **`Diff.candidates`**（`lib/changeset/diff.ts`）: `[expected, ...candidates]`の`$n`を展開して重複を除いた一覧（既定候補が先頭）。getterなので`toJSON`には出ない。`newText`は従来どおり`expected`だけから求めるので、`expected`がなければnullになり、一括置換（`apply`、`--replace`など）の対象外になる
+- **除外判定**: 「検出文字列が`expected`と一致したら指摘しない」判定は`Rule._isAccepted()`に集約。本家由来の挙動として、`$n`を展開する前の`expected`と比較する（候補一致での除外や展開後の比較は未決）
+- **`Engine.merge()`**: `expected`が両方nullのルール同士は`pattern`（`equals`）で重複を判定する。`expected`のあるルール同士は本家どおり。両者が混在する場合は重複とみなさない
+- **CLI既定出力**: `lib/utils/format.ts`の`formatReplacement()`で`before → 作り | 創り | 造り`の形にする。候補が1つなら本家と同じ出力。`cli.ts`は読み込むとコマンドを実行するので、テストできる処理はこちらに置く
+
+### テスト
+
+- `test/fixture/candidates/`・`test/expected/candidates/`: candidatesルールの一括置換をfixtureで確かめる
+- `test/schemaSpec.ts`: 生成された`prh.schema.json`の構造を確かめる（バリデータは依存に持たない）
+
+### 本家との rebase を前提にした書き方
+
+- 本家の更新は`prh-optionable`をrebaseして取り込む。fork固有の処理・テスト・文書は、既存ファイルへの追記より新しいファイルや末尾の独立した節に置き、既存の記述の書き換えは最小限にする
+- 文字列だけのルール（`candidates`なし）の挙動と出力は本家と同一に保つ
