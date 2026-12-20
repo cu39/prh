@@ -55,6 +55,25 @@ describe("index", () => {
             expect(engine.rules[0].specs.length).toBe(1);
         });
     });
+    describe("fromYAML with candidates", () => {
+        it("treats expected: null and ~ the same as omitted", () => {
+            const yamlContent = [
+                "version: 1",
+                "rules:",
+                "  - expected: null",
+                "    candidates: [見る, 観る]",
+                "    pattern: みる",
+                "  - expected: ~",
+                "    candidates: [作る, 創る]",
+                "    pattern: つくる",
+                "",
+            ].join("\n");
+            const engine = fromYAML("candidates.yml", yamlContent);
+
+            expect(engine.rules.map((rule) => rule.expected)).toEqual([null, null]);
+            expect(engine.replaceByRule("text.md", "映画をみる。つくる。")).toBe("映画をみる。つくる。");
+        });
+    });
     describe("getRuleFilePath", () => {
         it("can find prh.yml", () => {
             expect(getRuleFilePath("./misc")).toBe(path.join(process.cwd(), "misc/prh.yml"));

@@ -409,6 +409,18 @@ describe("Rule", () => {
             expect(rule.expected).toBe(null);
             expect(rule.candidates).toEqual(["作$1", "創$1", "造$1"]);
         });
+        it("treats explicit null expected the same as omitted", () => {
+            const rule = new Rule({
+                expected: null,
+                candidates: ["作$1", "創$1"],
+                pattern: "/つく([らりるれろ])/",
+            });
+            const diffs = rule.applyRule("つくります");
+
+            expect(rule.expected).toBe(null);
+            expect(diffs[0].newText).toBe(null);
+            expect(diffs[0].candidates).toEqual(["作り", "創り"]);
+        });
         it("produces diffs without newText when expected is omitted", () => {
             const rule = new Rule({
                 candidates: ["作$1", "創$1"],
