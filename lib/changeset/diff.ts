@@ -1,5 +1,19 @@
 import { Rule } from "../rule.js";
 
+/**
+ * 置換後文字列のテンプレート中の`$1`〜`$99`を、マッチ結果のキャプチャグループで置き換える。
+ * `$0`と、存在しないグループへの参照はそのまま残す。
+ */
+function expandCaptureReferences(template: string, matches: string[]): string {
+    return template.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
+        const index = parseInt(g1, 10);
+        if (index === 0 || matches.length - 1 < index) {
+            return match;
+        }
+        return matches[index] || "";
+    });
+}
+
 export interface DiffParams {
     pattern: RegExp;
     expected?: string; // replaceが必要ないパターンの時渡されない場合がある
@@ -38,14 +52,7 @@ export class Diff {
             return null;
         }
 
-        const result = this.expected.replace(/\$([0-9]{1,2})/g, (match: string, g1: string) => {
-            const index = parseInt(g1, 10);
-            if (index === 0 || this.matches.length - 1 < index) {
-                return match;
-            }
-            return this.matches[index] || "";
-        });
-        this._newText = result;
+        this._newText = expandCaptureReferences(this.expected, this.matches);
         return this._newText;
     }
 
