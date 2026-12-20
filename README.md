@@ -239,3 +239,17 @@ Atomのプラグインである[language-review](https://atom.io/packages/langua
 これもエディタ上で執筆を行うと自動的に校正候補が表示され、QuickFixか全修正をさせることもできます。
 
 azuさんが作成している[textlint](https://www.npmjs.com/package/textlint)のプラグインとして[textlint-rule-prh](https://www.npmjs.com/package/textlint-rule-prh)が作成されています。
+
+## fork（prh-optionable）での変更
+
+このブランチは本家 prh に次の変更を加えています。
+
+- ルールに置換候補を複数書ける `candidates` を追加しました（[複数の候補を示す（`candidates`）](#複数の候補を示すcandidates)）
+
+### `imports` でのルールの重複排除
+
+`imports` で読み込んだルールは、それまでに読み込んだルールと重複する場合に捨てられます。`imports` を書いた設定ファイル自身のルールが最優先で、`imports` は書いた順に統合されます。重複の判定は次のとおりです。
+
+- `expected` のあるルール同士は、本家と同じく `expected` の値が一致すれば重複とみなします
+- `expected` のないルール（`candidates` だけのルール）同士は、`pattern` が一致する場合に重複とみなします
+- `expected` のあるルールとないルールは、`pattern` が同じでも重複とみなしません
