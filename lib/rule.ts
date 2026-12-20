@@ -121,6 +121,15 @@ export class Rule {
         return false;
     }
 
+    /**
+     * 検出した文字列がすでに受け入れられる表記で、指摘不要かを判定する。
+     * 現状は`expected`との完全一致のみ（`$n`は展開しない）。候補との一致で除外するかはROADMAP C1-1で検討中。
+     * @internal
+     */
+    _isAccepted(matched: string): boolean {
+        return this.expected != null && this.expected === matched;
+    }
+
     /* @internal */
     _label(): string {
         return this.expected ?? this.pattern.toString();
@@ -163,7 +172,7 @@ export class Rule {
                     }
                 }
                 // 検出したものと期待するものが一致している場合無視させる
-                if (this.expected === matches[0]) {
+                if (this._isAccepted(matches[0])) {
                     return null;
                 }
                 return new Diff({

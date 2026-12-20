@@ -328,6 +328,23 @@ describe("Rule", () => {
             const diffs = rule.applyRule("日経ソフトウエア ソフトウエア 日経ソフトウヱア ソフトウヱア");
             expect(diffs.map((d) => d.matches[0])).toEqual(["ソフトウエア", "ソフトウヱア"]);
         });
+        it("reports a match equal to a candidate when expected is omitted", () => {
+            // 候補と一致した箇所の除外は未対応（ROADMAP C1-1）。現状の仕様として固定する
+            const rule = new Rule({
+                candidates: ["作る", "創る"],
+                pattern: ["つくる", "作る", "創る"],
+            });
+            expect(rule.applyRule("作る").length).toBe(1);
+        });
+        it("excludes only a match equal to expected, not to other candidates", () => {
+            const rule = new Rule({
+                expected: "作る",
+                candidates: ["創る"],
+                pattern: ["つくる", "作る", "創る"],
+            });
+            expect(rule.applyRule("作る").length).toBe(0);
+            expect(rule.applyRule("創る").length).toBe(1);
+        });
         it("returns no diffs when expected equals matched text", () => {
             const rule = new Rule({
                 expected: "Web",
