@@ -103,3 +103,22 @@ rules:
       # 日本語+単語境界の仕様は自分で調べてね…！
       - from: 今日もJS祭り
         to:   今日もjs祭り
+
+  # 置換候補を複数示す candidates（prh-optionable で追加）
+  # expected は既定の候補で、--replace などの一括置換では expected で置換する
+  # candidates は expected と同様に $1 などでキャプチャを参照できる
+  - expected: 作$1
+    candidates:
+      - 創$1
+      - 造$1
+    pattern:  /つく([らりるれろ])/
+    specs:
+      - from: システムをつくる
+        to:   システムを作る
+
+  # expected を省略すると候補を示すだけで、一括置換の対象外になる
+  # この場合 pattern（または patterns）は必須
+  - candidates:
+      - 見る
+      - 観る
+    pattern:  みる

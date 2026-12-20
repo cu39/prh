@@ -1,0 +1,16 @@
+version: 1
+
+rules:
+  # expected あり: 一括置換では既定候補（expected）で置換する
+  - expected: 作$1
+    candidates:
+      - 創$1
+      - 造$1
+    pattern: /つく([らりるれろ])/
+  # expected なし: 候補を提示するだけで、一括置換の対象外
+  - candidates:
+      - 見る
+      - 観る
+    pattern: みる
+  # 従来の文字列ルールは同じ yml に混在しても従来どおり
+  - expected: jQuery
