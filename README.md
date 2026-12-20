@@ -91,6 +91,41 @@ imports:
   - ./prh-rules/media/techbooster.yml
 ```
 
+#### 複数の候補を示す（`candidates`）
+
+> この機能は fork（prh-optionable ブランチ）で追加したもので、本家の prh にはありません。
+
+「つくる」を「作る」「創る」「造る」のどれにするかのように、修正先を一つに決められない表記は `candidates` に候補を並べます。`candidates` も `expected` と同じく `$1` などでキャプチャを参照できます。
+
+```yaml
+version: 1
+
+rules:
+  # expected は既定の候補。一括置換ではこれで置換する
+  - expected: 作$1
+    candidates:
+      - 創$1
+      - 造$1
+    pattern: /つく([らりるれろ])/
+
+  # expected を省略すると、候補を示すだけで一括置換の対象外になる
+  - candidates:
+      - 見る
+      - 観る
+    pattern: みる
+```
+
+```
+$ prh sample.md
+sample.md(1,6): つくり → 作り | 創り | 造り
+sample.md(1,13): みる → 見る | 観る
+```
+
+- 候補は既定の候補（`expected`）を先頭にし、`candidates` を続けて並べます。`$1` を展開した結果が重複する候補は1つにまとめます。`candidates` に `expected` と同じ値を書いても、書かなくても構いません
+- `--replace`・`--stdout`・`--diff` では、`expected` があればそれで置換します。`expected` キーが存在しないか `expected: null` が明記されている場合は置換対象としません
+- `expected` と `candidates` の少なくとも一方が必要です。`expected` を省略する場合は `pattern`（または `patterns`）も必要です
+- 本家の prh は `candidates` を知らないため、`expected` のあるルールは `candidates` を無視して従来のルールとして扱い、`expected` のないルールは読み込みに失敗します。本家のツール（textlint-rule-prh など）とも共有する設定ファイルでは `expected` を必ず書き、`expected` を省略したルールは別のファイルに分けて `imports` してください
+
 ### `--diff` オプション
 
 unified diff形式で変更点を出力します。
