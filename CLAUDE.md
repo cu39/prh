@@ -71,13 +71,13 @@ YAML設定 → Engine → テキストをParagraphに分割 → Ruleを適用 �
 
 ## fork（prh-optionable）での変更
 
-このブランチは本家 prh に、置換候補を複数持てるルール（`candidates`）を追加している。仕様の背景と決定事項はワークスペースの`docs/ROADMAP.md`（D11、C1）を参照。
+このブランチは本家 prh に、置換候補を複数持てるルール（`candidates`）を追加している。仕様の背景と決定事項はワークスペースの`docs/ROADMAP.md`（D11、D14）を参照。
 
 ### 追加・変更した仕様
 
 - **`Rule`**（`lib/raw.ts`、`lib/rule.ts`）: `candidates: string[]`を追加。`expected`は省略可（`null`も省略と同じ）で、型は`string | null`。`expected`と`candidates`（1要素以上）の少なくとも一方が必須、`pattern`を省略するなら`expected`が必須。`toJSON`は`candidates`が空なら出力しない（既存ルールの`--rules-yaml`出力を変えないため）
 - **`Diff.candidates`**（`lib/changeset/diff.ts`）: `[expected, ...candidates]`の`$n`を展開して重複を除いた一覧（既定候補が先頭）。getterなので`toJSON`には出ない。`newText`は従来どおり`expected`だけから求めるので、`expected`がなければnullになり、一括置換（`apply`、`--replace`など）の対象外になる
-- **除外判定**: 「検出文字列が`expected`と一致したら指摘しない」判定は`Rule._isAccepted()`に集約。本家由来の挙動として、`$n`を展開する前の`expected`と比較する（候補一致での除外や展開後の比較は未決）
+- **除外判定**: 「検出文字列がすでに正しい表記なら指摘しない」判定は`Rule._isAccepted()`に集約。`candidates`のあるルールは`$n`を展開した候補（`Diff.candidates`）のいずれかと一致すれば除外し、一括置換と`specs`の検証でもそのまま残る。`candidates`のないルールは本家と同じく、`$n`を展開する前の`expected`と比較する
 - **`Engine.merge()`**: `expected`が両方nullのルール同士は`pattern`（`equals`）で重複を判定する。`expected`のあるルール同士は本家どおり。両者が混在する場合は重複とみなさない
 - **CLI既定出力**: `lib/utils/format.ts`の`formatReplacement()`で`before → 作り | 創り | 造り`の形にする。候補が1つなら本家と同じ出力。`cli.ts`は読み込むとコマンドを実行するので、テストできる処理はこちらに置く
 

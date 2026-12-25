@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 
+import { ChangeSet } from "../lib/changeset/index.js";
 import { Rule } from "../lib/rule.js";
 
 describe("Rule", () => {
@@ -328,22 +329,20 @@ describe("Rule", () => {
             const diffs = rule.applyRule("日経ソフトウエア ソフトウエア 日経ソフトウヱア ソフトウヱア");
             expect(diffs.map((d) => d.matches[0])).toEqual(["ソフトウエア", "ソフトウヱア"]);
         });
-        it("reports a match equal to a candidate when expected is omitted", () => {
-            // 候補と一致した箇所の除外は未対応（ROADMAP C1-1）。現状の仕様として固定する
+        it("excludes a match equal to a candidate when expected is omitted", () => {
             const rule = new Rule({
                 candidates: ["作る", "創る"],
                 pattern: ["つくる", "作る", "創る"],
             });
-            expect(rule.applyRule("作る").length).toBe(1);
+            expect(rule.applyRule("作る 創る つくる").map((d) => d.matches[0])).toEqual(["つくる"]);
         });
-        it("excludes only a match equal to expected, not to other candidates", () => {
+        it("excludes a match equal to expected or any other candidate", () => {
             const rule = new Rule({
                 expected: "作る",
                 candidates: ["創る"],
                 pattern: ["つくる", "作る", "創る"],
             });
-            expect(rule.applyRule("作る").length).toBe(0);
-            expect(rule.applyRule("創る").length).toBe(1);
+            expect(rule.applyRule("作る 創る つくる").map((d) => d.matches[0])).toEqual(["つくる"]);
         });
         it("returns no diffs when expected equals matched text", () => {
             const rule = new Rule({
@@ -467,6 +466,57 @@ describe("Rule", () => {
                     specs: [{ from: "つくります", to: "作ります" }],
                 });
             }).toThrow(/^\/つく\(\[らりるれろ\]\)\/gmu spec failed\./);
+        });
+    });
+
+    describe("candidates: 候補と一致した箇所の除外", () => {
+        // 候補自身にも一致するpatternでないと、除外の有無を区別できない
+        const pattern = "/(?:つく|作|創)([らりるれろ])/";
+
+        function replaceAll(rule: Rule, content: string) {
+            return new ChangeSet({ content, diffs: rule.applyRule(content) }).applyChangeSets(content);
+        }
+
+        it("compares with candidates after expanding $n", () => {
+            const rule = new Rule({ expected: "作$1", candidates: ["創$1"], pattern });
+
+            expect(rule.applyRule("作り 創る つくれ").map((d) => d.matches[0])).toEqual(["つくれ"]);
+        });
+        it("reports a match that is not a candidate even if the pattern covers it", () => {
+            const rule = new Rule({ expected: "作$1", candidates: ["創$1"], pattern: "/(?:つく|作|創|造)([らりるれろ])/" });
+
+            expect(rule.applyRule("造り").map((d) => d.candidates)).toEqual([["作り", "創り"]]);
+        });
+        it("keeps candidates and replaces the others with expected on bulk replacement", () => {
+            const rule = new Rule({ expected: "作$1", candidates: ["創$1"], pattern });
+
+            expect(replaceAll(rule, "創り、作り、つくり")).toBe("創り、作り、作り");
+        });
+        it("keeps comparing with unexpanded expected for a rule without candidates", () => {
+            // 文字列ルールは本家と同じ挙動に保つ（candidatesが空配列の場合も同じ）
+            for (const candidates of [undefined, []]) {
+                const rule = new Rule({ expected: "作$1", candidates, pattern });
+
+                expect(rule.applyRule("作り").map((d) => d.newText)).toEqual(["作り"]);
+            }
+        });
+        it.each([
+            { from: "つくり", to: "作り" },
+            { from: "創り", to: "創り" },
+        ])("passes a spec from $from to $to", ({ from, to }) => {
+            expect(() => new Rule({ expected: "作$1", candidates: ["創$1"], pattern, specs: [{ from, to }] })).not.toThrow();
+        });
+        it.each([
+            { from: "つくり", to: "創り" },
+            { from: "創り", to: "作り" },
+        ])("fails a spec from $from to $to", ({ from, to }) => {
+            expect(() => new Rule({ expected: "作$1", candidates: ["創$1"], pattern, specs: [{ from, to }] })).toThrow("spec failed");
+        });
+        it("passes a spec without expected only when nothing changes", () => {
+            const rule = { candidates: ["作$1", "創$1"], pattern };
+
+            expect(() => new Rule({ ...rule, specs: [{ from: "つくり", to: "つくり" }] })).not.toThrow();
+            expect(() => new Rule({ ...rule, specs: [{ from: "つくり", to: "作り" }] })).toThrow("spec failed");
         });
     });
 });

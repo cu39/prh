@@ -123,10 +123,15 @@ export class Rule {
 
     /**
      * 検出した文字列がすでに受け入れられる表記で、指摘不要かを判定する。
-     * 現状は`expected`との完全一致のみ（`$n`は展開しない）。候補との一致で除外するかはROADMAP C1-1で検討中。
+     * `candidates`のあるルールは、`$n`を展開した候補（`expected`を含む）のいずれかと一致すれば指摘しない。
+     * `candidates`のないルールは本家と同じく、`$n`を展開しない`expected`との完全一致のみ（ワークスペースのROADMAP D14）。
      * @internal
      */
-    _isAccepted(matched: string): boolean {
+    _isAccepted(diff: Diff): boolean {
+        const matched = diff.matches[0];
+        if (this.candidates.length > 0) {
+            return diff.candidates.includes(matched);
+        }
         return this.expected != null && this.expected === matched;
     }
 
@@ -171,11 +176,7 @@ export class Rule {
                         return null;
                     }
                 }
-                // 検出したものと期待するものが一致している場合無視させる
-                if (this._isAccepted(matches[0])) {
-                    return null;
-                }
-                return new Diff({
+                const diff = new Diff({
                     pattern: this.pattern,
                     expected: this.expected ?? undefined,
                     candidates: this.candidates,
@@ -183,6 +184,8 @@ export class Rule {
                     matches: matches,
                     rule: this,
                 });
+                // 検出したものと期待するものが一致している場合無視させる
+                return this._isAccepted(diff) ? null : diff;
             })
             .filter((v) => !!v) as any as Diff[]; // (Diff | null)[] を Diff[] に変換したい
     }
