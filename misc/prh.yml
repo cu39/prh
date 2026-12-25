@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://raw.githubusercontent.com/prh/prh/master/prh.schema.json
+# yaml-language-server: $schema=https://raw.githubusercontent.com/cu39/prh/prh-optionable/prh.schema.json
 version: 1
 
 # 本ファイルは設定の仕方の見本であり、実用的な校正ルールではありません。

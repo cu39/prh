@@ -126,6 +126,7 @@ sample.md(1,13): みる → 見る | 観る
 - `pattern` が候補自身にも一致する場合、本文がすでにいずれかの候補と同じ表記になっている箇所は、指摘も置換もしません。たとえば上のルールの `pattern` を `/(?:つく|作|創|造)([らりるれろ])/` にしても、「創り」は「作り」に置換されずそのまま残ります
 - `specs` は一括置換の結果を検証するので、`candidates` のあるルールでは既定の候補（`expected`）への置換の確認にだけ使えます。「つくり」から「創り」のように、ほかの候補への置換を書くと失敗します。`expected` のないルールは置換されないため、`from` と `to` が同じ場合だけ成功します
 - `expected` と `candidates` の少なくとも一方が必要です。`expected` を省略する場合は `pattern`（または `patterns`）も必要です
+- 本家の JSON Schema には `candidates` がなく、エディタで警告が出ます。`candidates` を使う設定ファイルでは、先頭のコメントで fork の Schema を参照してください: `# yaml-language-server: $schema=https://raw.githubusercontent.com/cu39/prh/prh-optionable/prh.schema.json`
 - 本家の prh は `candidates` を知らないため、`expected` のあるルールは `candidates` を無視して従来のルールとして扱い、`expected` のないルールは読み込みに失敗します。本家のツール（textlint-rule-prh など）とも共有する設定ファイルでは `expected` を必ず書き、`expected` を省略したルールは別のファイルに分けて `imports` してください
 
 ### `--diff` オプション

@@ -97,6 +97,7 @@ export interface Rule {
     /**
      * 校正後の候補となる文字列を複数指定します。`expected`と同様に`pattern`のキャプチャグループを`$1`の形式で参照できます。
      * `expected`を指定した場合は既定の候補として扱い、一括置換（`--replace`など）では`expected`で置換します。`expected`を省略した場合（`null`を含む）は一括置換の対象外です。
+     * 本文がすでにいずれかの候補と同じ表記になっている箇所は、指摘も置換もしません。
      * `expected`と`candidates`の少なくとも一方が必要です。`expected`を省略する場合は`pattern`または`patterns`も必要です。
      * @example ["作$1", "創$1", "造$1"]
      */
